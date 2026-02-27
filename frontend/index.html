@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>VitalSense AI Health Monitor</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family:'Poppins',sans-serif;
+background:#f4f7fb;
+text-align:center;
+}
+
+h1{
+margin-top:30px;
+color:#2c3e50;
+}
+
+.container{
+display:flex;
+justify-content:center;
+gap:20px;
+margin-top:40px;
+flex-wrap:wrap;
+}
+
+.card{
+background:white;
+padding:25px;
+width:180px;
+border-radius:10px;
+box-shadow:0 4px 10px rgba(0,0,0,0.1);
+}
+
+.value{
+font-size:28px;
+font-weight:bold;
+margin-top:10px;
+}
+
+.low{color:green;}
+.medium{color:orange;}
+.high{color:red;}
+
+#warningBox{
+width:60%;
+margin:auto;
+margin-top:30px;
+padding:15px;
+background:#fff3cd;
+border-radius:10px;
+font-weight:bold;
+display:none;
+}
+
+#emergencyAlert{
+width:60%;
+margin:auto;
+margin-top:20px;
+padding:20px;
+background:#ff4d4d;
+color:white;
+font-weight:bold;
+border-radius:10px;
+display:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>VitalSense AI – Health Monitoring Dashboard</h1>
+
+<div class="container">
+
+<div class="card">
+<h3>Heart Rate</h3>
+<div id="hr" class="value">--</div>
+</div>
+
+<div class="card">
+<h3>SpO₂</h3>
+<div id="spo2" class="value">--</div>
+</div>
+
+<div class="card">
+<h3>Temperature</h3>
+<div id="temp" class="value">--</div>
+</div>
+
+<div class="card">
+<h3>Risk Level</h3>
+<div id="risk" class="value">--</div>
+</div>
+
+<div class="card">
+<h3>Health Risk Score</h3>
+<div id="score" class="value">--</div>
+</div>
+
+<div class="card">
+<h3>Patient Status</h3>
+<div id="status" class="value">Monitoring</div>
+</div>
+
+</div>
+
+<br><br>
+
+<div class="container">
+
+<div class="card">
+<h3>AI Recommendation</h3>
+<div id="recommendation" class="value">Analyzing...</div>
+</div>
+
+<div class="card">
+<h3>AI Disease Prediction</h3>
+<div id="disease" class="value">Analyzing...</div>
+</div>
+
+</div>
+
+<div id="warningBox">
+⚠ AI Warning: Abnormal health pattern detected.
+</div>
+
+<div id="emergencyAlert">
+🚑 EMERGENCY: Patient condition critical! Immediate attention required.
+</div>
+
+<br><br>
+
+<div style="width:80%;margin:auto;">
+<canvas id="healthChart"></canvas>
+</div>
+
+<script>
+
+let hrData=[];
+let spo2Data=[];
+let tempData=[];
+let labels=[];
+
+const ctx=document.getElementById('healthChart').getContext('2d');
+
+const chart=new Chart(ctx,{
+type:'line',
+data:{
+labels:labels,
+datasets:[
+{
+label:'Heart Rate',
+data:hrData,
+borderColor:'red',
+fill:false
+},
+{
+label:'SpO2',
+data:spo2Data,
+borderColor:'blue',
+fill:false
+},
+{
+label:'Temperature',
+data:tempData,
+borderColor:'green',
+fill:false
+}
+]
+}
+});
+
+function fetchData(){
+
+fetch("http://127.0.0.1:5000/health-data")
+.then(res=>res.json())
+.then(data=>{
+
+document.getElementById("hr").innerText=data.heart_rate+" bpm";
+document.getElementById("spo2").innerText=data.spo2+" %";
+document.getElementById("temp").innerText=data.temperature+" °C";
+document.getElementById("risk").innerText=data.risk;
+document.getElementById("score").innerText=data.risk_score+" / 100";
+
+let recommendation="";
+let disease="";
+
+if(data.temperature>38){
+recommendation="High temperature detected. Possible fever.";
+disease="Possible Fever / Infection";
+}
+
+else if(data.spo2<92){
+recommendation="Low oxygen level detected. Provide oxygen support.";
+disease="Possible Respiratory Issue";
+}
+
+else if(data.heart_rate>100){
+recommendation="Possible respiratory stress. Monitor patient closely.";
+disease="Possible Cardiac Stress";
+}
+
+else{
+recommendation="Vitals are stable.";
+disease="No immediate disease detected";
+}
+
+document.getElementById("recommendation").innerText=recommendation;
+document.getElementById("disease").innerText=disease;
+
+let warning=document.getElementById("warningBox");
+let emergency=document.getElementById("emergencyAlert");
+
+if(data.risk=="HIGH"){
+warning.style.display="block";
+}
+
+else{
+warning.style.display="none";
+}
+
+if(data.risk_score>85){
+emergency.style.display="block";
+document.getElementById("status").innerText="CRITICAL";
+}
+
+else{
+emergency.style.display="none";
+}
+
+labels.push("");
+hrData.push(data.heart_rate);
+spo2Data.push(data.spo2);
+tempData.push(data.temperature);
+
+if(labels.length>10){
+labels.shift();
+hrData.shift();
+spo2Data.shift();
+tempData.shift();
+}
+
+chart.update();
+
+});
+
+}
+
+setInterval(fetchData,2000);
+
+fetchData();
+
+</script>
+
+</body>
+</html>
